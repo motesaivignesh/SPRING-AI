@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spring AI - Ollama Chatbot</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #0f172a; color: #f8fafc; height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .chat-window { width: 100%; max-width: 650px; height: 85vh; background: #1e293b; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5); }
+        .chat-header { background: #0f172a; padding: 18px 24px; font-weight: 600; font-size: 18px; border-bottom: 1px solid #334155; letter-spacing: 0.5px; }
+        .message-area { flex: 1; padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; background-image: radial-gradient(#334155 1px, transparent 1px); background-size: 20px 20px; }
+        .bubble { max-width: 75%; padding: 12px 16px; border-radius: 12px; line-height: 1.5; font-size: 15px; word-wrap: break-word; animation: fadeIn 0.2s ease-in-out; }
+        .user-bubble { background: #3b82f6; color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .ai-bubble { background: #334155; color: #f1f5f9; align-self: flex-start; border-bottom-left-radius: 2px; }
+        .input-panel { padding: 18px; background: #0f172a; display: flex; gap: 12px; border-top: 1px solid #334155; }
+        input { flex: 1; background: #1e293b; border: 1px solid #334155; padding: 14px; border-radius: 8px; color: white; font-size: 15px; outline: none; transition: border 0.2s; }
+        input:focus { border-color: #3b82f6; }
+        button { background: #3b82f6; color: white; border: none; padding: 0 24px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 15px; transition: background 0.2s; }
+        button:hover { background: #2563eb; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="chat-window">
+    <div class="chat-header">🤖 Ollama Workspace (Free & Local)</div>
+    <div class="message-area" id="chat-box">
+        <div class="bubble ai-bubble">Hello! I am your local intelligence engine. Enter a prompt below to begin generating!</div>
+    </div>
+    <div class="input-panel">
+        <input type="text" id="prompt-field" placeholder="Ask a question..." onkeypress="checkEnter(event)">
+        <button onclick="handleGeneration()">Generate</button>
+    </div>
+</div>
+
+<script>
+    async function handleGeneration() {
+        const inputElement = document.getElementById("prompt-field");
+        const query = inputElement.value.trim();
+        if (!query) return;
+
+        // 1. Render user message instantly
+        postMessage(query, 'user-bubble');
+        inputElement.value = "";
+
+        // 2. Render temporary thinking layout placeholder
+        const thinkingContainer = postMessage("Thinking...", 'ai-bubble');
+
+        try {
+            /* 
+               Matches your explicit Java architecture mapping:
+               @RequestMapping("/api/ollama") + @GetMapping("/{message}")
+            */
+            
+            const endpointUrl = `/api/ollama/${encodeURIComponent(query)}`;
+            const response = await fetch(endpointUrl);
+            
+            if (!response.ok) {
+                throw new Error(`Server returned status code: ${response.status}`);
+            }
+            
+            const markdownText = await response.text();
+            
+            // 3. Swap text stream with actual model computation content
+            thinkingContainer.innerText = markdownText;
+        } catch (err) {
+            thinkingContainer.innerHTML = `<span style="color: #ef4444;">System Error: Failed to retrieve data from Ollama backend instance.</span>`;
+            console.error(err);
+        }
+    }
+
+    function postMessage(text, structuralStyleClass) {
+        const chatBox = document.getElementById("chat-box");
+        const entryDiv = document.createElement("div");
+        entryDiv.className = `bubble ${structuralStyleClass}`;
+        entryDiv.innerText = text;
+        chatBox.appendChild(entryDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return entryDiv;
+    }
+
+    function checkEnter(event) {
+        if (event.key === 'Enter') handleGeneration();
+    }
+</script>
+
+</body>
+</html>
